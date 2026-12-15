@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Model Information — Bone Fracture Detection{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="page-header-compact">
+    <span class="eyebrow">Model Overview</span>
+    <h1 class="page-title">Model Information</h1>
+    <p class="lead compact-lead">
+      Core specifications for the deployed bone fracture classification model.
+    </p>
+  </div>
+
+  {% if not model_info.loaded %}
+  <div class="alert alert-warning compact-alert">
+    <div>
+      <div class="alert-title">Checkpoint Not Loaded ({{ model_info.status }})</div>
+      <div>{{ model_info.message }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="info-cards-grid">
+    <article class="card info-card">
+      <div class="info-label">Model Architecture</div>
+      <div class="info-value">VGG19 Transfer Learning</div>
+    </article>
+
+    <article class="card info-card">
+      <div class="info-label">Task</div>
+      <div class="info-value">Binary Bone Fracture Classification</div>
+    </article>
+
+    <article class="card info-card">
+      <div class="info-label">Classes</div>
+      <div class="info-value">Fractured / Not Fractured</div>
+    </article>
+
+    <article class="card info-card">
+      <div class="info-label">Framework</div>
+      <div class="info-value">PyTorch</div>
+    </article>
+
+    <article class="card info-card">
+      <div class="info-label">Input Image Size</div>
+      <div class="info-value">{{ preprocessing.input_size[0] }} &times; {{ preprocessing.input_size[1] }}</div>
+    </article>
+
+    <article class="card info-card">
+      <div class="info-label">Runtime Status</div>
+      <div class="info-value">
+        {% if model_info.loaded %}
+          <span class="badge badge-clear">Loaded ({{ model_info.device|upper }})</span>
+        {% else %}
+          <span class="badge badge-error">Checkpoint Missing</span>
+        {% endif %}
+      </div>
+    </article>
+  </div>
+
+  <div class="alert alert-info compact-alert" style="margin-top: 1.15rem; margin-bottom: 0;">
+    <div>
+      <div class="alert-title">Scope &amp; Validation Note</div>
+      <div>
+        {{ disclaimer }} Non-X-ray screening uses separate image-content heuristics (no dedicated X-ray-vs-non-X-ray neural model is installed, so grayscale photographs may not always be distinguished).
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

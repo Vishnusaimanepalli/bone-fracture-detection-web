@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Analyze X-Ray — Bone Fracture Detection{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="page-header-compact">
+    <span class="eyebrow">X-Ray Classification</span>
+    <h1 class="page-title">Analyze your X-Ray.</h1>
+    <p class="lead compact-lead">
+      Upload a single image or select multiple image files (<code>JPG</code>, <code>JPEG</code>, <code>PNG</code>).
+    </p>
+  </div>
+
+  {% if not model_info.loaded %}
+  <div class="alert alert-danger compact-alert" id="modelMissingBanner" role="alert">
+    <div>
+      <div class="alert-title">Inference Unavailable — Model Checkpoint Not Loaded ({{ model_info.status }})</div>
+      <div>{{ model_info.message }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card card-accent upload-card" id="uploadCard">
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drag and drop X-ray images here or choose Single Image or Multiple Files">
+      <div class="dropzone-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <h2 class="dropzone-title">Drag &amp; drop X-ray images here</h2>
+      <p class="muted dropzone-sub">
+        Select one radiograph or use Ctrl / Shift to select multiple files at once.
+      </p>
+
+      <div class="upload-actions">
+        <button type="button" class="btn btn-secondary" id="selectSingleBtn">Single Image</button>
+        <button type="button" class="btn btn-secondary" id="selectMultiBtn">Multiple Files</button>
+      </div>
+
+      <input type="file" id="singleFileInput" class="hidden-input" accept=".jpg,.jpeg,.png">
+      <input type="file" id="multiFileInput" class="hidden-input" multiple accept=".jpg,.jpeg,.png">
+    </div>
+
+    <div id="queueSection" style="display: none;">
+      <div class="queue-toolbar">
+        <div>
+          <strong id="queueSummary">0 files selected</strong>
+          <span class="muted" style="font-size: 0.85rem; margin-left: 0.4rem;">Click Multiple Files again to add more.</span>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-ghost btn-sm" id="clearAllBtn">Clear All</button>
+          <button type="button" class="btn btn-primary" id="analyzeBtn">Analyze</button>
+        </div>
+      </div>
+
+      <div class="selected-files-list" id="selectedFilesList"></div>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div id="resultsSection" class="results-section" style="display: none;">
+    <div class="queue-toolbar" style="margin-top: 0;">
+      <div>
+        <h2 class="section-heading" style="margin-bottom: 0.2rem;">Classification Results</h2>
+        <p class="muted" id="resultsSummary" style="margin: 0; font-size: 0.92rem;"></p>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-primary" id="analyzeAnotherBtn">Analyze Another Image</button>
+        <a href="{{ url_for('history_page') }}" class="btn btn-secondary">View History</a>
+      </div>
+    </div>
+
+    <div id="apiErrorBanner" class="alert alert-danger compact-alert" style="display: none;">
+      <div>
+        <div class="alert-title">Analysis Error</div>
+        <div id="apiErrorMessage"></div>
+      </div>
+    </div>
+
+    <div class="results-grid" id="resultsGrid"></div>
+
+    <p class="muted" style="margin-top: 1rem; font-size: 0.85rem; text-align: center;">
+      {{ disclaimer }}
+    </p>
+  </div>
+</section>
+
+<!-- Centered Analyzing Overlay -->
+<div class="loading-overlay" id="analyzingOverlay" role="status" aria-live="polite" aria-hidden="true">
+  <div class="loading-card">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 class="loading-title">Analyzing X-Ray</h2>
+    <p class="muted" id="loadingStatusText" style="margin: 0; font-size: 0.92rem;">
+      Running VGG19 bone fracture classification...
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.FRACTURE_APP_CONFIG = {
+    modelLoaded: {{ 'true' if model_info.loaded else 'false' }},
+    modelStatus: {{ model_info.status|tojson }},
+    modelMessage: {{ model_info.message|tojson }},
+    maxFileSizeMb: {{ max_file_size_mb|tojson }},
+    maxBatchFiles: {{ max_batch_files|tojson }},
+    disclaimer: {{ disclaimer|tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/analyze.js') }}"></script>
+{% endblock %}

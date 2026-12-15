@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}About — Bone Fracture Detection{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="page-header-compact">
+    <span class="eyebrow">Project Overview</span>
+    <h1 class="page-title">About This Application</h1>
+    <p class="lead compact-lead">
+      An AI-assisted research and educational web application for binary bone X-ray classification
+      (<strong>Fractured</strong> vs. <strong>Not Fractured</strong>).
+    </p>
+  </div>
+
+  <div class="alert alert-warning compact-alert">
+    <div>
+      <div class="alert-title">Does Not Replace Radiologist Evaluation</div>
+      <div>
+        {{ disclaimer }} This tool must not be used for clinical diagnosis, triage, or treatment decisions.
+        Always consult a qualified radiologist or physician.
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <article class="card">
+      <h3>Classification Pipeline</h3>
+      <p class="muted" style="margin-bottom: 0;">
+        Uploaded X-ray images are validated for format integrity, converted to RGB, resized to
+        <code>224 × 224</code>, and classified using a PyTorch VGG19 transfer learning model running
+        in evaluation mode. Images are processed in memory and not stored permanently on the server.
+      </p>
+    </article>
+
+    <article class="card">
+      <h3>Technology Stack</h3>
+      <dl class="kv-list">
+        <div class="kv-row">
+          <dt class="kv-label">Model</dt>
+          <dd class="kv-value">PyTorch · VGG19 Transfer Learning</dd>
+        </div>
+        <div class="kv-row">
+          <dt class="kv-label">Backend</dt>
+          <dd class="kv-value">Python · Flask · Pillow · NumPy</dd>
+        </div>
+        <div class="kv-row">
+          <dt class="kv-label">Frontend</dt>
+          <dd class="kv-value">HTML5 · CSS3 · Vanilla JavaScript</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+</section>
+{% endblock %}

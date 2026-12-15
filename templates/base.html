@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Bone Fracture Detection — X-Ray Classification{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('home_page') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </span>
+        <span class="brand-text">Bone Fracture <span>Detection</span></span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="{{ url_for('home_page') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}">Home</a></li>
+          <li><a href="{{ url_for('analyze_page') }}" class="nav-link {% if active_page == 'analyze' %}active{% endif %}">Analyze</a></li>
+          <li><a href="{{ url_for('model_info_page') }}" class="nav-link {% if active_page == 'model_info' %}active{% endif %}">Model Information</a></li>
+          <li><a href="{{ url_for('history_page') }}" class="nav-link {% if active_page == 'history' %}active{% endif %}">History</a></li>
+          <li><a href="{{ url_for('about_page') }}" class="nav-link {% if active_page == 'about' %}active{% endif %}">About</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-right">
+        <span class="model-pill {% if model_info.loaded %}ready{% else %}missing{% endif %}" title="{{ model_info.message }}">
+          <span class="dot"></span>
+          {% if model_info.loaded %}
+            Model Ready ({{ model_info.device|upper }})
+          {% else %}
+            Checkpoint Missing
+          {% endif %}
+        </span>
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+          ☰
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Bone Fracture Detection</strong> — X-Ray Classification
+      </div>
+      <div>
+        This AI result is for research and educational assistance and is not a medical diagnosis.
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

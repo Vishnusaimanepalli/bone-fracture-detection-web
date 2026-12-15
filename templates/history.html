@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}History — Bone Fracture Detection{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="queue-toolbar" style="margin-top: 0; margin-bottom: 1.25rem;">
+    <div>
+      <span class="eyebrow">Browser-Local Records</span>
+      <h1 class="page-title" style="margin-bottom: 0.35rem;">Prediction History</h1>
+      <p class="lead compact-lead" style="margin-bottom: 0;">
+        Saved locally in your browser. Uploaded images are never stored on the server.
+      </p>
+    </div>
+    <div>
+      <button type="button" class="btn btn-danger" id="clearHistoryBtn" disabled>
+        Clear History
+      </button>
+    </div>
+  </div>
+
+  <div class="card" id="emptyHistoryCard" style="text-align: center; padding: 2.5rem 1.5rem; display: none;">
+    <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">No Prediction Records Yet</h2>
+    <p class="muted" style="max-width: 46ch; margin: 0 auto 1.25rem;">
+      Completed X-ray classifications will appear here automatically and persist across page refreshes.
+    </p>
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">Analyze X-Ray</a>
+  </div>
+
+  <div class="table-wrap" id="historyTableWrap" style="display: none;">
+    <table>
+      <thead>
+        <tr>
+          <th>Filename</th>
+          <th>Classification</th>
+          <th>Timestamp</th>
+          <th style="text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="historyTableBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Confirmation Modal -->
+<div class="modal-backdrop" id="confirmClearModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <h2 id="modalTitle" style="font-size: 1.4rem; margin-bottom: 0.5rem;">Clear Prediction History?</h2>
+    <p class="muted" style="margin-bottom: 1.35rem;">
+      This will permanently remove all saved prediction records from your browser's local storage.
+    </p>
+    <div class="btn-group" style="justify-content: flex-end;">
+      <button type="button" class="btn btn-ghost" id="cancelClearBtn">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmClearBtn">Yes, Clear History</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

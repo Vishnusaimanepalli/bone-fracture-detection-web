@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: bone-fracture-detection
+    runtime: python
+    plan: standard
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cpu &&
+      pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 180
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: FRACTURE_DEVICE
+        value: "cpu"
+      - key: TORCH_NUM_THREADS
+        value: "2"
+      - key: FRACTURE_INFERENCE_CHUNK_SIZE
+        value: "4"
+      - key: FRACTURE_MAX_BATCH_FILES
+        value: "200"
+      - key: FRACTURE_MAX_BATCH_SIZE_MB
+        value: "256"
+      # Optional fallback if Git LFS objects are not fetched automatically:
+      # - key: FRACTURE_MODEL_URL
+      #   sync: false

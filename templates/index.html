@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Bone Fracture Detection — See beyond the X-Ray{% endblock %}
+
+{% block content %}
+<section class="hero-stage">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">VGG19 X-Ray Classification</span>
+      <h1 class="hero-title">See beyond the X-Ray.</h1>
+      <p class="lead">
+        Intelligent bone fracture analysis powered by deep learning. Upload a single X-ray image
+        or select multiple files for automated bone fracture classification.
+      </p>
+      <div class="btn-group">
+        <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">Analyze X-Ray</a>
+        <a href="{{ url_for('model_info_page') }}" class="btn btn-secondary">Model Information</a>
+      </div>
+
+      {% if not model_info.loaded %}
+      <div class="alert alert-warning compact-alert">
+        <div>
+          <div class="alert-title">Model Checkpoint Required</div>
+          <div>
+            Place your trained PyTorch checkpoint at <code>models/fracture_model.pth</code> and restart the server.
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p class="hero-note">
+        Research and educational assistance only — not a substitute for clinical diagnosis.
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="hero-visual-card">
+      <img src="{{ url_for('static', filename='images/xray-visual.svg') }}" alt="Digital bone X-ray classification visualization">
+    </div>
+  </div>
+</section>
+{% endblock %}
