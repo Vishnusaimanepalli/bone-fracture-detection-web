@@ -12,6 +12,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: FRACTURE_ASYNC_MODEL_LOAD
+        value: "true"
       - key: FRACTURE_DEVICE
         value: "cpu"
       - key: TORCH_NUM_THREADS

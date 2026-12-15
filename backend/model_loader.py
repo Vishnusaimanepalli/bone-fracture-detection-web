@@ -316,8 +316,11 @@ def _inspect_and_build_vgg19_from_state_dict(
 
         base_model.classifier = nn.Sequential(*classifier_modules)
 
-    # Strict load guarantees zero silent mismatches or dropped weights.
-    base_model.load_state_dict(state_dict, strict=True)
+    # Strict load with assign=True avoids duplicating 532MB parameter buffers in RAM.
+    try:
+        base_model.load_state_dict(state_dict, strict=True, assign=True)
+    except TypeError:
+        base_model.load_state_dict(state_dict, strict=True)
     return base_model, arch_name, classifier_summary, linear_out_features
 
 

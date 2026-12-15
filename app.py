@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from typing import Any, Optional
 
 from flask import Flask, jsonify, render_template, request
@@ -18,7 +19,12 @@ from backend.inference import (
     ModelNotLoadedError,
     UploadedFilePayload,
 )
-from backend.model_loader import load_fracture_model
+from backend.model_loader import (
+    LoadedModelBundle,
+    load_fracture_model,
+    resolve_checkpoint_path,
+    resolve_device,
+)
 from backend.validation import get_max_file_size_bytes
 
 logging.basicConfig(
@@ -99,28 +105,58 @@ def create_app(
     CORS(app, resources={r"/api/*": {"origins": os.environ.get("FRACTURE_CORS_ORIGINS", "*")}})
 
     # Load model checkpoint and optional MongoDB Atlas store once at startup.
-    bundle = load_fracture_model(checkpoint_path=checkpoint_path, device_override=device)
-    service = FractureInferenceService(bundle)
     history_store = PredictionHistoryStore()
-
-    app.extensions["fracture_model_bundle"] = bundle
-    app.extensions["fracture_inference_service"] = service
     app.extensions["fracture_history_store"] = history_store
 
-    if bundle.loaded:
-        logger.info(
-            "Model loaded successfully (%s, %s) on device %s from %s",
-            bundle.architecture,
-            bundle.output_type,
-            bundle.device,
-            bundle.checkpoint_path,
+    async_load = (
+        checkpoint_path is None
+        and os.environ.get("FRACTURE_ASYNC_MODEL_LOAD", "false").strip().lower()
+        in {"1", "true", "yes"}
+    )
+
+    def _log_bundle(loaded_bundle: LoadedModelBundle) -> None:
+        if loaded_bundle.loaded:
+            logger.info(
+                "Model loaded successfully (%s, %s) on device %s from %s",
+                loaded_bundle.architecture,
+                loaded_bundle.output_type,
+                loaded_bundle.device,
+                loaded_bundle.checkpoint_path,
+            )
+        else:
+            logger.warning(
+                "Model not loaded [%s]: %s",
+                loaded_bundle.status,
+                loaded_bundle.message,
+            )
+
+    if async_load:
+        loading_bundle = LoadedModelBundle(
+            loaded=False,
+            status="loading",
+            message="Model checkpoint is loading into memory. Please retry in a few seconds.",
+            checkpoint_path=str(resolve_checkpoint_path(checkpoint_path)),
+            device=str(resolve_device(device)),
         )
+        app.extensions["fracture_model_bundle"] = loading_bundle
+        app.extensions["fracture_inference_service"] = FractureInferenceService(loading_bundle)
+
+        def _background_load() -> None:
+            loaded_bundle = load_fracture_model(
+                checkpoint_path=checkpoint_path, device_override=device
+            )
+            app.extensions["fracture_model_bundle"] = loaded_bundle
+            app.extensions["fracture_inference_service"] = FractureInferenceService(loaded_bundle)
+            _log_bundle(loaded_bundle)
+
+        threading.Thread(target=_background_load, daemon=True).start()
+        logger.info("Started asynchronous model initialization thread.")
     else:
-        logger.warning(
-            "Model not loaded [%s]: %s",
-            bundle.status,
-            bundle.message,
-        )
+        bundle = load_fracture_model(checkpoint_path=checkpoint_path, device_override=device)
+        service = FractureInferenceService(bundle)
+        app.extensions["fracture_model_bundle"] = bundle
+        app.extensions["fracture_inference_service"] = service
+        _log_bundle(bundle)
 
     def _service() -> FractureInferenceService:
         return app.extensions["fracture_inference_service"]
