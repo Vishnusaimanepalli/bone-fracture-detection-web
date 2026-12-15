@@ -11,6 +11,7 @@ from flask_cors import CORS
 from werkzeug.datastructures import FileStorage
 from werkzeug.exceptions import RequestEntityTooLarge
 
+from backend.database import PredictionHistoryStore
 from backend.inference import (
     MEDICAL_DISCLAIMER,
     FractureInferenceService,
@@ -97,12 +98,14 @@ def create_app(
 
     CORS(app, resources={r"/api/*": {"origins": os.environ.get("FRACTURE_CORS_ORIGINS", "*")}})
 
-    # Load model checkpoint once at startup.
+    # Load model checkpoint and optional MongoDB Atlas store once at startup.
     bundle = load_fracture_model(checkpoint_path=checkpoint_path, device_override=device)
     service = FractureInferenceService(bundle)
+    history_store = PredictionHistoryStore()
 
     app.extensions["fracture_model_bundle"] = bundle
     app.extensions["fracture_inference_service"] = service
+    app.extensions["fracture_history_store"] = history_store
 
     if bundle.loaded:
         logger.info(
@@ -121,6 +124,9 @@ def create_app(
 
     def _service() -> FractureInferenceService:
         return app.extensions["fracture_inference_service"]
+
+    def _history_store() -> PredictionHistoryStore:
+        return app.extensions["fracture_history_store"]
 
     def _model_unavailable_response(err: ModelNotLoadedError) -> tuple[Any, int]:
         return (
@@ -159,6 +165,7 @@ def create_app(
             preprocessing=svc.preprocessing_config.to_dict(),
             max_file_size_mb=round(get_max_file_size_bytes() / (1024 * 1024), 1),
             max_batch_files=_get_max_batch_files(),
+            history_backend=_history_store().backend_name,
             disclaimer=MEDICAL_DISCLAIMER,
         )
 
@@ -180,6 +187,7 @@ def create_app(
             "history.html",
             active_page="history",
             model_info=svc.bundle.to_public_dict(),
+            history_backend=_history_store().backend_name,
             disclaimer=MEDICAL_DISCLAIMER,
         )
 
@@ -219,6 +227,7 @@ def create_app(
                         "max_batch_files": _get_max_batch_files(),
                         "max_request_mb": round(_get_max_content_length() / (1024 * 1024), 1),
                     },
+                    "database": _history_store().status_dict(),
                     "disclaimer": MEDICAL_DISCLAIMER,
                 }
             ),
@@ -281,6 +290,9 @@ def create_app(
                 500,
             )
 
+        if result.get("status") == "success":
+            _history_store().save_predictions([result])
+
         status_code = 200 if result["status"] == "success" else 422
         return jsonify(result), status_code
 
@@ -339,7 +351,40 @@ def create_app(
                 500,
             )
 
+        _history_store().save_predictions(batch_response.get("results", []))
         return jsonify(batch_response), 200
+
+    @app.get("/api/history")
+    def api_get_history():
+        store = _history_store()
+        return (
+            jsonify(
+                {
+                    "status": "ok",
+                    "backend": store.backend_name,
+                    "records": store.list_predictions(),
+                }
+            ),
+            200,
+        )
+
+    @app.delete("/api/history/<record_id>")
+    def api_delete_history_item(record_id: str):
+        store = _history_store()
+        if not store.connected:
+            return jsonify({"status": "ok", "backend": "local_storage", "deleted": False}), 200
+        deleted = store.delete_prediction(record_id)
+        if not deleted:
+            return jsonify({"status": "error", "message": "Record not found."}), 404
+        return jsonify({"status": "ok", "backend": "mongodb", "deleted": True}), 200
+
+    @app.delete("/api/history")
+    def api_clear_history():
+        store = _history_store()
+        if not store.connected:
+            return jsonify({"status": "ok", "backend": "local_storage", "deleted_count": 0}), 200
+        deleted_count = store.clear_predictions()
+        return jsonify({"status": "ok", "backend": "mongodb", "deleted_count": deleted_count}), 200
 
     # ------------------------------------------------------------------
     # Error handlers (never leak internal stack traces)

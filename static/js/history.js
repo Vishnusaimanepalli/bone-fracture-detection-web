@@ -3,6 +3,8 @@
 
   const { escapeHtml, normalizeVerdictLabel } = window.FractureAIUtils;
   const historyStore = window.FractureAIHistory;
+  const historyConfig = window.FRACTURE_HISTORY_CONFIG || {};
+  const useMongo = historyConfig.historyBackend === "mongodb";
 
   const emptyCard = document.getElementById("emptyHistoryCard");
   const tableWrap = document.getElementById("historyTableWrap");
@@ -32,10 +34,8 @@
     });
   }
 
-  function renderHistory() {
-    const records = historyStore.load();
-
-    if (records.length === 0) {
+  function paintRecords(records) {
+    if (!Array.isArray(records) || records.length === 0) {
       emptyCard.style.display = "block";
       tableWrap.style.display = "none";
       tableBody.innerHTML = "";
@@ -73,6 +73,25 @@
       .join("");
   }
 
+  async function renderHistory() {
+    if (!useMongo) {
+      paintRecords(historyStore.load());
+      return;
+    }
+
+    try {
+      const resp = await fetch("/api/history");
+      const data = await resp.json().catch(() => null);
+      if (resp.ok && data && Array.isArray(data.records)) {
+        paintRecords(data.records);
+        return;
+      }
+    } catch (_err) {
+      // Fallback gracefully if network fails.
+    }
+    paintRecords(historyStore.load());
+  }
+
   function openConfirmModal() {
     confirmModal.classList.add("open");
   }
@@ -81,21 +100,37 @@
     confirmModal.classList.remove("open");
   }
 
-  tableBody.addEventListener("click", function (e) {
+  tableBody.addEventListener("click", async function (e) {
     const btn = e.target.closest(".remove-history-btn");
     if (!btn) {
       return;
     }
     const id = btn.getAttribute("data-id");
-    historyStore.removeById(id);
+    if (useMongo) {
+      try {
+        await fetch(`/api/history/${encodeURIComponent(id)}`, { method: "DELETE" });
+      } catch (_err) {
+        // Ignore network errors cleanly before re-rendering.
+      }
+    } else {
+      historyStore.removeById(id);
+    }
     renderHistory();
   });
 
   clearHistoryBtn.addEventListener("click", openConfirmModal);
   cancelClearBtn.addEventListener("click", closeConfirmModal);
 
-  confirmClearBtn.addEventListener("click", function () {
-    historyStore.clearAll();
+  confirmClearBtn.addEventListener("click", async function () {
+    if (useMongo) {
+      try {
+        await fetch("/api/history", { method: "DELETE" });
+      } catch (_err) {
+        // Ignore network errors cleanly before re-rendering.
+      }
+    } else {
+      historyStore.clearAll();
+    }
     closeConfirmModal();
     renderHistory();
   });

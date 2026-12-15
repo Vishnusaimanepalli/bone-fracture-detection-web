@@ -22,6 +22,10 @@ services:
         value: "200"
       - key: FRACTURE_MAX_BATCH_SIZE_MB
         value: "256"
+      - key: MONGODB_DB_NAME
+        value: "bone_fracture_db"
+      - key: MONGODB_URI
+        sync: false
       # Optional fallback if Git LFS objects are not fetched automatically:
       # - key: FRACTURE_MODEL_URL
       #   sync: false

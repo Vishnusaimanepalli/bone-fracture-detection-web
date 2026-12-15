@@ -255,7 +255,8 @@
       .join("");
 
     // Save each valid classified image as its own History record; never save invalid files.
-    if (historyRecords.length > 0 && historyStore) {
+    // When MongoDB Atlas is active on the backend, records are already persisted server-side.
+    if (historyRecords.length > 0 && historyStore && appConfig.historyBackend !== "mongodb") {
       historyStore.addRecords(historyRecords);
     }
 
